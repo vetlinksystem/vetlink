@@ -16,8 +16,10 @@
   --shadow: 0 18px 40px rgba(75,48,24,.10), 0 2px 6px rgba(75,48,24,.05);
 
   /* Drop photos here: src/public/login/img/ — the gradients show until they exist */
-  --photo-home:     url("/login/img/home-pets.jpg");
-  --photo-client:   url("/login/img/client-pets.jpg");
+  /* home + client photos removed: both showed a cat, and the clinic is dogs only.
+     Put a dog-only photo in img/ and point these back at it. */
+  --photo-home:     none;
+  --photo-client:   none;
   --photo-employee: url("/login/img/employee-vet.jpg");
 }
 
@@ -120,7 +122,7 @@ svg{ fill: currentColor; }
     linear-gradient(90deg, #EFE2CF 0%, #F6EFE4 30%, #F6EFE4 72%, #EEE4D5 100%);
 }
 
-/* left photo (dog + cat); warm shape shows until the image is added */
+/* left photo (dogs only); warm shape shows until the image is added */
 .hero-photo{
   position:absolute;
   left: 0; top: 0; bottom: 0;

@@ -17,14 +17,16 @@ const {
   SIZES
 } = require('../utilities/petUtils');
 
-// GET /catalogs/breeds  → [{ breed, species, size }]
+// GET /catalogs/breeds  → [{ breed, species, size, weight }]
+// weight (kg): { male:[min,max], female:[min,max], breeding:[min,max] (female), under, over }
 router.get('/breeds', (req, res) => {
   const species = req.query.species;
-  const rows = Object.entries(breedCatalog.BREEDS)
-    .map(([breed, v]) => ({
-      breed: breed.replace(/\b\w/g, (c) => c.toUpperCase()),
+  const rows = Object.values(breedCatalog.BREEDS)
+    .map((v) => ({
+      breed: v.name,
       species: v.species,
-      size: v.size
+      size: v.size,
+      weight: v.weight
     }))
     .filter(r => !species || String(r.species).toLowerCase() === String(species).toLowerCase())
     .sort((a, b) => a.breed.localeCompare(b.breed));
@@ -42,7 +44,11 @@ router.get('/pet-options', (req, res) => {
     breedingPurposes: BREEDING_PURPOSES,
     // Ideal breeding age in months — Female 18–24, Male 12–15
     breedingAge: BREEDING_AGE,
-    breeds: breedCatalog.allBreeds()
+    breeds: breedCatalog.allBreeds(),
+    // Proper weight per breed, keyed by breed name, so forms can show the range
+    breedWeights: Object.fromEntries(Object.values(breedCatalog.BREEDS).map(v => [v.name, v.weight])),
+    // lower-case alternative name → canonical breed name (e.g. "siberian husky" → "Husky / Malamute Mix")
+    breedAliases: Object.fromEntries(Object.entries(breedCatalog.ALIASES).map(([a, k]) => [a, breedCatalog.BREEDS[k].name]))
   });
 });
 

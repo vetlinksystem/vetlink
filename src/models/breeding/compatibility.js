@@ -12,7 +12,7 @@
 // flagged `requiresVetReview` and cannot skip the clinic's approval step.
 
 const { STATUS, lookupPair, sizeGap } = require('../../utilities/breedCompatibility');
-const { resolveSize, sizeRank } = require('../../utilities/breedCatalog');
+const { resolveSize, sizeRank, breedingWeightCheck } = require('../../utilities/breedCatalog');
 const { checkBreedingAge, formatAge } = require('../../utilities/petUtils');
 
 const RISK = { LOW: 'Low', MODERATE: 'Moderate', HIGH: 'High' };
@@ -20,7 +20,7 @@ const RISK = { LOW: 'Low', MODERATE: 'Moderate', HIGH: 'High' };
 // Weights sum to 100. Species/sex are hard gates rather than scored components.
 const WEIGHTS = {
   breed: 35,        // breed-pair status from the compatibility table
-  size: 20,         // size compatibility
+  size: 20,         // size compatibility + each pet's proper weight for its breed
   age: 20,          // both within the ideal breeding window
   health: 15,       // veterinary clearance / recorded health
   temperament: 10   // recorded temperament, when known
@@ -128,9 +128,21 @@ const scoreSize = (petA, petB) => {
     }
   }
 
+  // Proper weight per breed (the clinic's weight table): an under/overweight pet, or a
+  // female outside her breed's breeding weight, lowers the score and goes to the vet.
+  const weightIssues = [petA, petB]
+    .map(breedingWeightCheck)
+    .filter(c => c.ok === false)
+    .map(c => c.reason);
+  if (weightIssues.length) {
+    pct = Math.min(pct, 0.3);
+    detail += ` ${weightIssues.join(' ')}`;
+    flag = [flag, ...weightIssues].filter(Boolean).join(' ');
+  }
+
   return {
     key: 'size',
-    label: 'Size compatibility',
+    label: 'Size & weight',
     points: Math.round(WEIGHTS.size * pct),
     max: WEIGHTS.size,
     detail,

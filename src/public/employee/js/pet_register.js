@@ -71,6 +71,16 @@
     return `<span class="rx-type-badge checkup">${esc(type)}</span>`;
   };
 
+  // Proper-weight status from the server (breed's weight table). Silent when there's no reference.
+  const weightCell = (p) => {
+    const ws = p.weightStatus;
+    if (!ws || ws.status === 'unknown') return '';
+    const color = ws.status === 'ideal' ? '#2F6B4F'
+      : (ws.status === 'underweight' || ws.status === 'overweight') ? '#C0563B' : '#8A6A22';
+    return `<br><small style="color:${color};font-weight:600" title="${esc(ws.message)}">${esc(ws.label)}</small>`
+      + `<br><small class="rx-muted">Proper ${esc(ws.proper)}</small>`;
+  };
+
   const rowHTML = (p) => `
     <tr>
       <td><strong>${esc(p.id)}</strong></td>
@@ -78,7 +88,7 @@
       <td>${esc(p.species || '—')}${p.breed ? `<br><small>${esc(p.breed)}</small>` : ''}</td>
       <td>${esc(p.sex || '—')}</td>
       <td>${esc(p.ageText || '—')}</td>
-      <td>${esc(titleCase(p.size) || '—')}${p.weight ? `<br><small>${esc(p.weight)} kg</small>` : ''}</td>
+      <td>${esc(titleCase(p.size) || '—')}${p.weight ? `<br><small>${esc(p.weight)} kg</small>` : ''}${weightCell(p)}</td>
       <td>${esc(p.ownerName || '—')}${p.ownerNumber ? `<br><small>${esc(p.ownerNumber)}</small>` : ''}</td>
       <td>${breedingCell(p)}</td>
       <td>${p.recordCount}${p.lastRecordDate ? `<br><small>${esc(fmtDate(p.lastRecordDate))}</small>` : ''}</td>
@@ -190,7 +200,7 @@
               <td>${esc(p.sex || '—')}</td>
               <td>${esc(p.ageText || '—')}</td>
               <td>${esc(titleCase(p.size) || '—')}</td>
-              <td>${esc(p.weight ? p.weight + ' kg' : '—')}</td>
+              <td>${esc(p.weight ? p.weight + ' kg' : '—')}${p.weightStatus && p.weightStatus.status !== 'unknown' ? ` (${esc(p.weightStatus.label)})` : ''}</td>
               <td>${esc(p.ownerName || '—')}</td>
               <td>${esc(p.ownerNumber || '—')}</td>
               <td>${esc(p.recordCount)}</td>

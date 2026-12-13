@@ -1,5 +1,6 @@
 const firestoreManager = require('../../../fb/firestore_manager');
 const { formatAge } = require('../../../utilities/petUtils');
+const { weightStatus } = require('../../../utilities/breedCatalog');
 
 const pad2 = (n) => String(n).padStart(2, '0');
 
@@ -75,6 +76,12 @@ const getPetRegister = async (filters = {}) => {
       sex: p.sex || '',
       size: p.size || '',
       weight: typeof p.weight === 'number' ? p.weight : null,
+      // Where the weight sits against the breed's proper weight (Ideal / Underweight / …)
+      weightStatus: (() => {
+        const ws = weightStatus({ name: p.name, breed: p.breed, sex: p.sex, weight: p.weight });
+        return { status: ws.status, label: ws.label, message: ws.message,
+          proper: ws.guide ? ws.guide.targetText : '' };
+      })(),
       ageMonths,
       ageText: formatAge(ageMonths),
       description: p.description || p.notes || '',

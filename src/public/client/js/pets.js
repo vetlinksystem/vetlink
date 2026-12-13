@@ -142,6 +142,12 @@
   // server derives it from the breed — so the breed list is no longer filtered by it.
   let BREED_LIST = [];
   let BREEDING_AGE = { female: { min: 18, max: 24 }, male: { min: 12, max: 15 } };
+  // Proper weight per breed (from /catalogs/pet-options), read by vetlinkWeightStatus()
+  let WEIGHT_OPTIONS = { breedWeights: {}, breedAliases: {} };
+  const weightStatusOf = (pet) =>
+    (typeof window.vetlinkWeightStatus === 'function')
+      ? window.vetlinkWeightStatus(pet, WEIGHT_OPTIONS)
+      : { status: 'unknown', message: '' };
 
   const pBreedOther     = document.getElementById('pBreedOther');
   const pBreedOtherWrap = document.getElementById('pBreedOtherWrap');
@@ -179,8 +185,25 @@
     if (ok && body && body.success !== false) {
       if (Array.isArray(body.breeds)) BREED_LIST = body.breeds;
       if (body.breedingAge) BREEDING_AGE = body.breedingAge;
+      WEIGHT_OPTIONS = {
+        breedWeights: body.breedWeights || {},
+        breedAliases: body.breedAliases || {}
+      };
     }
     setBreedOptions();
+    syncWeightNote();
+  };
+
+  // Shows the breed's proper weight under the Weight field, and whether the entered
+  // weight is ideal, slightly off, or under/overweight.
+  const syncWeightNote = () => {
+    const note = document.getElementById('pWeightNote');
+    if (!note) return;
+    const breed = String(pBreed?.value || '') === 'Other'
+      ? (pBreedOther?.value || '') : (pBreed?.value || '');
+    const st = weightStatusOf({ breed, sex: pSex?.value, weight: pWeight?.value });
+    note.textContent = st.message || '';
+    note.className = `breeding-note ${st.level || 'info'}`;
   };
 
   // ===== Breeding sub-form =====
@@ -246,6 +269,10 @@
   pBreeding?.addEventListener('change', syncBreedingBox);
   pBreedingType?.addEventListener('change', syncBreedingBox);
   pSex?.addEventListener('change', syncBreedingBox);
+  pSex?.addEventListener('change', () => syncWeightNote());
+  pBreed?.addEventListener('change', () => syncWeightNote());
+  pBreedOther?.addEventListener('input', () => syncWeightNote());
+  pWeight?.addEventListener('input', () => syncWeightNote());
   pAgeMonths?.addEventListener('input', syncBreedingBox);
   pAgeUnit?.addEventListener('change', syncBreedingBox);
 
@@ -347,7 +374,12 @@
           </div>
           <div class="detail-item">
             <div class="detail-label">Weight</div>
-            <div class="detail-value">${p.weight ? esc(p.weight + ' kg') : '—'}</div>
+            <div class="detail-value">${p.weight ? esc(p.weight + ' kg') : '—'}${(() => {
+              const ws = weightStatusOf(p);
+              if (ws.status === 'unknown') return ws.targetText ? `<br><small>Proper: ${esc(ws.targetText)}</small>` : '';
+              const cls = ws.status === 'ideal' ? 'ok' : 'no';
+              return ` <span class="badge ${cls}" title="${esc(ws.message)}">${esc(ws.label)}</span><br><small>Proper: ${esc(ws.targetText)}</small>`;
+            })()}</div>
           </div>
           <div class="detail-item">
             <div class="detail-label">Breeding</div>
@@ -584,6 +616,7 @@
     // "notes" is the legacy name of this field on older pet documents.
     if (pDescription) pDescription.value = pet?.description || pet?.notes || '';
     syncBreedingBox();
+    syncWeightNote();
 
     // Force show regardless of CSS
     petModal.classList.add('open', 'show', 'active');

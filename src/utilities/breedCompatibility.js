@@ -6,6 +6,7 @@
 //   Poodle        × Labrador          → Compatible       (popular cross)
 //   German Shepherd × Belgian Malinois → Compatible      (working breeds)
 //   Chihuahua     × Great Dane        → Veterinary Review (significant size difference)
+//   (Poodle and Great Dane are no longer clinic breeds — see the PAIRS note below.)
 //   Dog           × Cat               → Not Allowed       (different species)
 //
 // SCOPE: the clinic is dogs only, so every pair in the table below is dog × dog.
@@ -27,7 +28,7 @@
 // the clinic's closing recommendation is that the veterinarian is the final
 // decision-maker, so an unknown pairing should never auto-approve itself.
 
-const { sizeRank, resolveSize, speciesForBreed } = require('./breedCatalog');
+const { sizeRank, resolveSize, speciesForBreed, breedDisplayName } = require('./breedCatalog');
 
 const STATUS = {
   COMPATIBLE: 'compatible',
@@ -35,41 +36,37 @@ const STATUS = {
   NOT_ALLOWED: 'not_allowed'
 };
 
-const norm = (v) => String(v ?? '').trim().toLowerCase();
+// Aliases resolve to the canonical breed, so "Siberian Husky" matches "Husky / Malamute Mix".
+const norm = (v) => breedDisplayName(v).toLowerCase();
 
 // Unordered pair key so "A|B" and "B|A" are the same entry.
 const pairKey = (a, b) => [norm(a), norm(b)].sort().join('|');
 
 const entry = (a, b, status, notes) => [pairKey(a, b), { status, notes, breedA: a, breedB: b }];
 
+// Every breed named here is one of the clinic's 15 common breeds (breedCatalog.js).
+// The client's original table also had Poodle × Labrador and Chihuahua × Great Dane;
+// Poodle and Great Dane left the list on 2026-12-13, and the size-gap rule still
+// sends any small × large cross (e.g. Chihuahua × German Shepherd) to the vet.
 const PAIRS = new Map([
   // ===== From the client's table =====
   entry('Labrador Retriever', 'Golden Retriever', STATUS.COMPATIBLE, 'Low risk — similar size and temperament.'),
-  entry('Poodle', 'Labrador Retriever', STATUS.COMPATIBLE, 'Popular cross (Labradoodle).'),
   entry('German Shepherd', 'Belgian Malinois', STATUS.COMPATIBLE, 'Working breeds, closely matched.'),
-  entry('Chihuahua', 'Great Dane', STATUS.REVIEW, 'Significant size difference — pregnancy and delivery risk.'),
 
   // ===== Additional well-established crosses =====
-  entry('Poodle', 'Golden Retriever', STATUS.COMPATIBLE, 'Popular cross (Goldendoodle).'),
-  entry('Poodle', 'Shih Tzu', STATUS.COMPATIBLE, 'Popular small cross (Shihpoo).'),
-  entry('Poodle', 'Beagle', STATUS.COMPATIBLE, 'Comparable size.'),
+  entry('Toy Poodle', 'Shih Tzu', STATUS.COMPATIBLE, 'Popular small cross (Shihpoo).'),
   entry('Labrador Retriever', 'German Shepherd', STATUS.COMPATIBLE, 'Similar size, both robust.'),
-  entry('Golden Retriever', 'Siberian Husky', STATUS.COMPATIBLE, 'Comparable size.'),
+  entry('Golden Retriever', 'Husky / Malamute Mix', STATUS.COMPATIBLE, 'Comparable size.'),
   entry('Beagle', 'Dachshund', STATUS.COMPATIBLE, 'Comparable size.'),
   entry('Aspin', 'Aspin', STATUS.COMPATIBLE, 'Native breed, robust.'),
 
   // ===== Pairs the vet should always look at =====
   // Brachycephalic pairings carry real breathing/delivery risk, so they are never
   // "compatible" outright — the note alone would not have reached the vet.
-  entry('Bulldog', 'Bulldog', STATUS.REVIEW, 'Brachycephalic breed — elevated delivery risk, caesarean often required.'),
-  entry('French Bulldog', 'French Bulldog', STATUS.REVIEW, 'Brachycephalic and narrow-hipped — caesarean commonly required.'),
   entry('Pug', 'Pug', STATUS.REVIEW, 'Brachycephalic breed — elevated anaesthetic and delivery risk.'),
   entry('Dachshund', 'Dachshund', STATUS.REVIEW, 'Hereditary intervertebral disc disease risk in offspring.'),
-  entry('Chow Chow', 'Chow Chow', STATUS.REVIEW, 'Moderately brachycephalic, with hereditary hip dysplasia and entropion risk in offspring.'),
-  entry('Great Dane', 'Saint Bernard', STATUS.REVIEW, 'Giant breeds — hip dysplasia and bloat risk in offspring.'),
   entry('Chihuahua', 'Labrador Retriever', STATUS.REVIEW, 'Large size difference — delivery risk.'),
-  entry('Chihuahua', 'German Shepherd', STATUS.REVIEW, 'Large size difference — delivery risk.'),
-  entry('Shih Tzu', 'Great Dane', STATUS.REVIEW, 'Extreme size difference — delivery risk.')
+  entry('Chihuahua', 'German Shepherd', STATUS.REVIEW, 'Large size difference — delivery risk.')
 ]);
 
 /**
